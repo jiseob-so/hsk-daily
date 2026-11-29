@@ -121,3 +121,46 @@ function tokens41(text,py){
  const best=Array(text.length+1);best[text.length]={cost:0,tokens:[]};
  for(let i=text.length-1;i>=0;i--){for(let end=i+1;end<=Math.min(text.length,i+7);end++){const han=text.slice(i,end);const entries=lex41.get(han)||[];const e=entries[0];if(!e&&end!==i+1)continue;const tail=best[end];const cost=tail.cost+(e?1+(e.extra?.12:0):100);if(!best[i]||cost<best[i].cost)best[i]={cost,tokens:[e||{han,pinyin:'',meaning:'문장 속 뜻은 구문별 풀이를 참고하세요.',extra:true,unknown:true},...tail.tokens]};}}return best[0].tokens;
 }
+
+/* Tap a word in any example to see its reading, meaning and Korean hanja. */
+const tokenCache41=new Map();
+function exampleTokens41(w){
+ if(!tokenCache41.has(w.id))tokenCache41.set(w.id,detailedExamples40[w.id].map(([han,py])=>tokens41(han,py)));
+ return tokenCache41.get(w.id);
+}
+function tokenButton41(t,i,j){
+ return '<button type="button" class="example-token41'+(t.extra?' supplementary41':'')+'" data-token-part41="'+i+'" data-token-index41="'+j+'" aria-expanded="false" aria-label="'+esc(t.han+' 단어 뜻 보기')+'">'+esc(t.han)+'</button>';
+}
+function clickableSentence41(w,groups){
+ return groups.map((ts,i)=>ts.map((t,j)=>tokenButton41(t,i,j)).join('')+(i===0&&groups.length>1&&commaIDs40.has(w.id)?'，':'')).join(' ')+(questionIDs40.has(w.id)?'？':(fullKorean40[w.id]||'').endsWith('!')||[75,313].includes(w.id)?'！':'。');
+}
+function wordInfo41(t){
+ const reading=t.pinyin||'병음 미확인';
+ const actual=t.actual&&compact41(reading)!==t.actual?'<small>예문 발음: '+esc(t.actual)+'</small>':'';
+ const type=WORDS.some(w=>w.han===t.han)?'학습 단어':'보충 어휘';
+ return '<div class="token-info41"><div class="row"><strong lang="zh-CN" class="han">'+esc(t.han)+'</strong><button type="button" class="quiet" data-close-token41>닫기</button></div><p>'+esc(reading)+'</p>'+actual+'<p><strong>'+esc(t.meaning)+'</strong></p><small>'+type+'</small>'+hanjaExplanation({han:t.han})+'<button type="button" class="quiet" data-speak-token41="'+esc(t.han)+'">단어 발음 듣기</button></div>';
+}
+const exampleOld41=exampleV32;
+exampleV32=function(w){
+ const groups=exampleTokens41(w);
+ if(!groups)return exampleOld41(w);
+ const p=detailedExamples40[w.id];
+ const html=exampleOld41(w);
+ const sentence=clickableSentence41(w,groups);
+ return html.replace('<section class="hanja-note example40">','<section class="hanja-note example40" data-example-id41="'+w.id+'">').replace(/<p class="example-cn40" lang="zh-CN">[\s\S]*?<\/p>/,'<p class="example-cn40" lang="zh-CN">'+sentence+'</p><small class="tap-note41">예문 속 단어를 누르면 뜻·병음·한자 훈음을 볼 수 있어요.</small><div class="token-panel41" aria-live="polite" hidden></div>');
+};
+main.addEventListener('click',e=>{
+ const target=e.target.closest('[data-token-part41],[data-close-token41],[data-speak-token41]');if(!target)return;
+ const card=target.closest('[data-example-id41]');if(!card)return;
+ const panel=card.querySelector('.token-panel41');
+ if(target.hasAttribute('data-speak-token41')){speakWord({han:target.dataset.speakToken41});return;}
+ const open=target.hasAttribute('data-token-part41')&&target.getAttribute('aria-expanded')!=='true';
+ card.querySelectorAll('[data-token-part41]').forEach(b=>b.setAttribute('aria-expanded','false'));
+ if(!open){panel.hidden=true;panel.innerHTML='';return;}
+ const w=WORDS[Number(card.dataset.exampleId41)-1];const t=exampleTokens41(w)[Number(target.dataset.tokenPart41)][Number(target.dataset.tokenIndex41)];
+ panel.innerHTML=wordInfo41(t);panel.hidden=false;target.setAttribute('aria-expanded','true');
+});
+const style41=document.createElement('style');
+style41.textContent='.example40 .example-token41{display:inline-block;vertical-align:baseline;font:inherit;line-height:1.5;padding:2px 4px;margin:1px 2px 1px 0;min-height:30px;border:0;border-bottom:1px dashed currentColor;border-radius:4px;background:transparent;color:inherit;cursor:pointer}.example40 .example-token41[aria-expanded=true]{background:#dcefe7;color:#194c3f;outline:1px solid #194c3f}.example40 .supplementary41{border-bottom-style:dotted}.tap-note41{display:block;opacity:.8;margin:4px 0}.token-panel41:not([hidden]){display:block;margin:8px 0;padding:10px;border:1px solid currentColor;border-radius:10px}.token-panel41[hidden]{display:none}.token-info41 p{margin:4px 0}.token-info41 .hanja-note{margin:8px 0}';
+document.head.append(style41);
+render();
